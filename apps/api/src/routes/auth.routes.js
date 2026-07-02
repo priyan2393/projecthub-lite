@@ -7,6 +7,16 @@ import { protect } from "../middleware/auth.js";
 
 const auth = new Hono();
 
+const isProd = process.env.NODE_ENV === "production";
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: isProd,
+  sameSite: isProd ? "none" : "lax",
+  path: "/",
+  maxAge: 7 * 24 * 60 * 60, // 7 days
+};
+
 // POST /api/auth/register
 auth.post("/register", async (c) => {
   try {
@@ -28,13 +38,7 @@ auth.post("/register", async (c) => {
     const user = await registerUser(validation.data);
     const token = generateToken({ userId: user.id });
 
-    setCookie(c, "token", token, {
-      httpOnly: true,
-      secure: false, // development
-      sameSite: "Lax",
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60, // 7 days
-    });
+    setCookie(c, "token", token, cookieOptions);
 
     return c.json({
       success: true,
@@ -70,13 +74,7 @@ auth.post("/login", async (c) => {
     const user = await loginUser(validation.data);
     const token = generateToken({ userId: user.id });
 
-    setCookie(c, "token", token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "Lax",
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60,
-    });
+    setCookie(c, "token", token, cookieOptions);
 
     return c.json({
       success: true,
@@ -95,6 +93,8 @@ auth.post("/login", async (c) => {
 auth.post("/logout", (c) => {
   deleteCookie(c, "token", {
     path: "/",
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
   });
   return c.json({
     success: true,

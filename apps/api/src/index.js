@@ -11,10 +11,14 @@ import authRoutes from "./routes/auth.routes.js";
 
 const app = new Hono();
 
+const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
+
 // Enable CORS for frontend requests
 app.use("/api/*", cors({
-  origin: "http://localhost:3000",
+  origin: frontendUrl,
   credentials: true,
+  allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+  allowHeaders: ["Content-Type", "Authorization"],
 }));
 
 app.get("/api/health", (c) => {
@@ -44,9 +48,11 @@ app.route("/api", noteRoutes);
 app.route("/api", memberRoutes);
 app.route("/api", dashboardRoutes);
 
+const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 4000;
+
 serve({
   fetch: app.fetch,
-  port: 4000,
+  port,
 });
 
-console.log("API running on http://localhost:4000");
+console.log(`API running on http://localhost:${port}`);
